@@ -1,0 +1,53 @@
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/auth/password.js';
+import { loadConfig } from '../src/config.js';
+import { createDb } from '../src/db/client.js';
+import { hotelMembers, hotels, users } from '../src/db/schema.js';
+
+export const config = loadConfig();
+export const { db, sql } = createDb(config.DATABASE_URL);
+export const app = createApp({ db, config });
+
+export const PASSWORD = 'correct-horse-battery';
+
+export async function makeUser(opts: { admin?: boolean } = {}) {
+  const email = `u-${randomUUID().slice(0, 8)}@example.com`;
+  const [u] = await db
+    .insert(users)
+    .values({ email, passwordHash: await hashPassword(PASSWORD), fullName: 'Test User', isPlatformAdmin: opts.admin ?? false })
+    .returning();
+  return u!;
+}
+
+export async function makeHotel() {
+  const [h] = await db.insert(hotels).values({ slug: `h-${randomUUID().slice(0, 8)}`, name: 'Test Hotel' }).returning();
+  return h!;
+}
+
+export async function addMember(hotelId: string, userId: string, role: 'owner' | 'staff') {
+  await db.insert(hotelMembers).values({ hotelId, userId, role });
+}
+
+/** Tiny client that keeps the session cookie between calls. */
+export function client() {
+  let cookie = '';
+  const call = async (method: string, path: string, body?: unknown) => {
+    const res = await app.request(path, {
+      method,
+      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0]!.endsWith('=') ? '' : set.split(';')[0]!;
+    const text = await res.text();
+    return { status: res.status, body: text ? JSON.parse(text) : null };
+  };
+  return {
+    get: (p: string) => call('GET', p),
+    post: (p: string, b?: unknown) => call('POST', p, b ?? {}),
+    patch: (p: string, b?: unknown) => call('PATCH', p, b ?? {}),
+    del: (p: string) => call('DELETE', p),
+    login: (email: string, password = PASSWORD) => call('POST', '/v1/auth/login', { email, password }),
+  };
+}

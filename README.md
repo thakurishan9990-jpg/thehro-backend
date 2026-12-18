@@ -10,7 +10,10 @@ npm install
 npm run db:migrate            # apply SQL migrations in ./drizzle
 npm run db:seed               # fictional demo hotel "deodar-view"
 npm run dev                   # http://localhost:8787/health
-npm test
+
+# first admin login (platform admin, optionally owner of a hotel)
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' ADMIN_HOTEL_SLUG=deodar-view npm run admin:create
+npm test                      # uses a separate database: thehro_test (or TEST_DATABASE_URL)
 ```
 
 Schema changes: edit `src/db/schema.ts`, then `npm run db:generate -- --name <change>` and commit the new SQL file.

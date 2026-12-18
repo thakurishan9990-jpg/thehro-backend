@@ -5,8 +5,15 @@ import { sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import type { Role, SessionUser } from './auth/session.js';
+import { ApiError } from './lib/errors.js';
+import { loadSession } from './auth/session.js';
+import { authRoutes } from './routes/auth.js';
+import { teamRoutes } from './routes/admin/team.js';
 
-export type AppEnv = { Variables: { db: Db; config: Config } };
+export type AppEnv = {
+  Variables: { db: Db; config: Config; user?: SessionUser; hotelRole?: Role };
+};
 
 export function createApp(deps: { db: Db; config: Config }) {
   const app = new Hono<AppEnv>();
@@ -30,9 +37,16 @@ export function createApp(deps: { db: Db; config: Config }) {
     return c.json({ ok: true });
   });
 
+  app.use('/v1/*', loadSession);
+  app.route('/v1/auth', authRoutes());
+  app.route('/v1/admin/hotels/:hotelId', teamRoutes());
+
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404));
 
   app.onError((err, c) => {
+    if (err instanceof ApiError) {
+      return c.json({ error: { code: err.code, message: err.message } }, err.status);
+    }
     if (err instanceof ZodError) {
       return c.json(
         { error: { code: 'validation_failed', message: 'Invalid input', fields: err.flatten().fieldErrors } },
