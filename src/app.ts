@@ -22,6 +22,7 @@ import { qrCardRoutes } from './routes/admin/qr-cards.js';
 import { adminBookingRoutes, publicBookingRoutes, redirectRoutes } from './routes/bookings.js';
 import { offerRoutes } from './routes/admin/offers.js';
 import { adminOptOutRoutes, adminWhatsappRoutes, webhookRoutes } from './routes/whatsapp.js';
+import { dashboardRoutes } from './routes/admin/dashboard.js';
 
 export type AppDeps = { db: Db; config: Config; storage: Storage; revalidator: Revalidator; whatsapp: WhatsAppProvider };
 export type AppEnv = {
@@ -62,6 +63,7 @@ export function createApp(deps: AppDeps) {
   app.route('/webhooks', webhookRoutes());
   app.route('/v1/admin', adminOptOutRoutes());
   app.route('/v1/admin', hotelAdminRoutes());
+  app.route('/v1/admin', dashboardRoutes());
   app.route('/v1/admin/hotels/:hotelId', teamRoutes());
   app.route('/v1/admin/hotels/:hotelId', roomRoutes());
   app.route('/v1/admin/hotels/:hotelId', mediaRoutes());

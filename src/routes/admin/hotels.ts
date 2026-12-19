@@ -24,7 +24,18 @@ export const HotelFields = z.object({
   countryCode: z.string().length(2).toUpperCase().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
-  timezone: z.string().max(64).optional(),
+  timezone: z
+    .string()
+    .max(64)
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: tz });
+        return /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(tz);
+      } catch {
+        return false;
+      }
+    }, 'Unknown timezone, e.g. Asia/Kolkata')
+    .optional(),
   contactPhoneE164: PhoneE164.nullable().optional(),
   whatsappPhoneE164: PhoneE164.nullable().optional(),
   contactEmail: z.string().trim().toLowerCase().email().nullable().optional(),
