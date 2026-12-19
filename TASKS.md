@@ -1,6 +1,6 @@
 # Thehro backend — task list
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Decisions (locked)
 - DB + photo storage: **Supabase** (used as plain Postgres + S3-style storage, to stay portable)
@@ -18,21 +18,20 @@ _Last updated: 2026-12-18_
 - [x] Idempotent seed: fictional Deodar View hotel, 2 room types, amenity catalogue, default offer, default WhatsApp template
 - [x] App skeleton: `/health`, JSON errors, CORS with credentials
 - [x] **Step 3 — Auth & roles**: email/password login (argon2id), httpOnly session cookie (30 days, revocable), `/v1/auth/me`, logout, forgot/reset password (resets log out all sessions), login + reset rate limits, owner/staff guard per hotel, platform-admin override, invitations (link returned to owner to share), accept flow for new + existing users, change role / remove member with last-owner protection, audit log + `GET /audit-log`, `npm run admin:create` script
-- [x] Separate test database; 13 tests passing
+- [x] Code on GitHub (`main`)
+- [x] **Step 4 — Hotel content** (branch `claude/step4-hotel-content`): edit hotel profile / address / contact / UPI ID / times / house rules / policies / "why book direct" perks / publish (owner); hotel + room amenities from a shared catalogue; room types create / edit / reorder / hide / archive with auto slugs and direct-price ≤ base-price check; photo upload via signed Supabase URL → register → reorder → set cover → delete (gallery and per-room); public `GET /v1/public/hotels/:slug` with everything the hotel page needs (only `active` hotels, only `active` rooms, no internal fields); every edit audited and triggers frontend revalidation; only platform admins create/archive hotels
+- [x] 23 tests passing (separate `thehro_test` database)
 
 ## In progress
-- [ ] Step 4 — Hotel / room / media / amenity CRUD
+- [ ] Step 5 — Reviews + moderation + QR cards + verification
 
 ## Waiting on you
-- [ ] Create the empty GitHub repo `thehro-backend` (only you can; then tell me and I'll push). Until then all work is committed only inside the session container.
-
 - [ ] Pick Interakt vs AiSensy, sign up, and add the API key to Railway env vars yourself (I won't handle the key). Not blocking until step 8.
 - [ ] Create the Supabase project + Railway service when we're ready to deploy (not blocking local work).
+- [ ] Frontend team: implement the revalidation endpoint described in `docs/02-api-routes.md` (not blocking backend work).
 - [ ] Email provider for password-reset/invite emails (e.g. Resend) — until then invite links are shown to the owner to share, and reset links are only logged in dev.
 
 ## Up next
-4. Hotel / room / media / amenity CRUD + public hotel endpoint + frontend revalidation hook
-5. Reviews + moderation + QR cards + verification
 6. Visits / tracked links / booking requests / stays (+ CSV import)
 7. Offers + reward codes
 8. WhatsApp: provider adapter, templates, opt-out, message log, webhooks

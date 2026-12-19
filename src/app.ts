@@ -7,20 +7,29 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import type { Role, SessionUser } from './auth/session.js';
 import { ApiError } from './lib/errors.js';
+import type { Storage } from './lib/storage.js';
+import type { Revalidator } from './lib/revalidate.js';
 import { loadSession } from './auth/session.js';
 import { authRoutes } from './routes/auth.js';
 import { teamRoutes } from './routes/admin/team.js';
+import { hotelAdminRoutes } from './routes/admin/hotels.js';
+import { roomRoutes } from './routes/admin/rooms.js';
+import { mediaRoutes } from './routes/admin/media.js';
+import { publicHotelRoutes } from './routes/public/hotels.js';
 
+export type AppDeps = { db: Db; config: Config; storage: Storage; revalidator: Revalidator };
 export type AppEnv = {
-  Variables: { db: Db; config: Config; user?: SessionUser; hotelRole?: Role };
+  Variables: AppDeps & { user?: SessionUser; hotelRole?: Role };
 };
 
-export function createApp(deps: { db: Db; config: Config }) {
+export function createApp(deps: AppDeps) {
   const app = new Hono<AppEnv>();
 
   app.use('*', async (c, next) => {
     c.set('db', deps.db);
     c.set('config', deps.config);
+    c.set('storage', deps.storage);
+    c.set('revalidator', deps.revalidator);
     await next();
   });
 
@@ -39,7 +48,11 @@ export function createApp(deps: { db: Db; config: Config }) {
 
   app.use('/v1/*', loadSession);
   app.route('/v1/auth', authRoutes());
+  app.route('/v1/public', publicHotelRoutes());
+  app.route('/v1/admin', hotelAdminRoutes());
   app.route('/v1/admin/hotels/:hotelId', teamRoutes());
+  app.route('/v1/admin/hotels/:hotelId', roomRoutes());
+  app.route('/v1/admin/hotels/:hotelId', mediaRoutes());
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404));
 

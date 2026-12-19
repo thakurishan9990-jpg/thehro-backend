@@ -1,4 +1,4 @@
-export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 410 | 422 | 429;
+export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 410 | 422 | 429 | 503;
 
 /** Error with a stable machine-readable code, rendered as { error: { code, message } }. */
 export class ApiError extends Error {

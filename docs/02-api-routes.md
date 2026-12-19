@@ -34,25 +34,33 @@ Owner can do everything staff can. All `/admin/hotels/:hotelId/...` routes check
 | POST | `/auth/logout` | Revoke session |
 | GET | `/auth/me` | Current user + hotels + role per hotel |
 | POST | `/auth/password/forgot` · `/auth/password/reset` | Reset flow |
+| GET | `/auth/invitations/:token` | Preview an invite (hotel, role, whether account exists) |
 | POST | `/auth/invitations/:token/accept` | Accept staff/owner invite, set password |
 
 ## Admin — hotels & content (the "edit without redeploying" part)
 | Method | Path | Role | Purpose |
 |---|---|---|---|
 | GET | `/admin/hotels` | S | Hotels I belong to (all for A) |
-| POST | `/admin/hotels` | A / O | Create hotel (creator becomes owner) |
+| POST | `/admin/hotels` | A | Create hotel (Thehro team onboards properties; optional `ownerUserId`) |
 | GET | `/admin/hotels/:hotelId` | S | Full editable profile |
 | PATCH | `/admin/hotels/:hotelId` | O | Update profile, address, contact, times, house rules, policies, perks, status (publish/unpublish) |
 | PUT | `/admin/hotels/:hotelId/amenities` | O | Replace hotel amenity list (ordered) |
 | GET | `/admin/amenities` | S | Amenity catalogue |
 | POST | `/admin/hotels/:hotelId/media/upload-url` | O | Signed upload URL for a photo |
 | POST | `/admin/hotels/:hotelId/media` | O | Register uploaded photo (hotel gallery or room type) |
-| PATCH | `/admin/hotels/:hotelId/media/order` | O | Reorder / set cover |
+| GET | `/admin/hotels/:hotelId/media` | S | All photos |
+| PUT | `/admin/hotels/:hotelId/media/order` | O | Reorder one group (gallery or one room); first = cover |
 | PATCH · DELETE | `/admin/hotels/:hotelId/media/:mediaId` | O | Edit alt/caption · remove |
 | GET · POST | `/admin/hotels/:hotelId/room-types` | S · O | List · create |
 | GET · PATCH · DELETE | `/admin/hotels/:hotelId/room-types/:id` | S · O · O | Read · update (price, capacity, amenities, status) · archive |
+| PUT | `/admin/hotels/:hotelId/room-types/order` | O | Set room display order |
 
-Every content write triggers `revalidate_frontend` so the live site updates within seconds.
+Every content write calls the frontend's revalidation endpoint so the live site updates within seconds.
+
+**Frontend contract (for the Claude Design / Next.js side):** implement
+`POST <FRONTEND_REVALIDATE_URL>` accepting `{ "slugs": ["deodar-view"] }` with header
+`x-revalidate-secret: <FRONTEND_REVALIDATE_SECRET>`, and call `revalidatePath('/h/' + slug)` for each.
+Prices are integer **paise** (`350000` = ₹3,500). Photos: `url` is a ready-to-use public URL.
 
 ## Admin — reviews
 | Method | Path | Role | Purpose |
@@ -112,7 +120,8 @@ Every content write triggers `revalidate_frontend` so the live site updates with
 | Method | Path | Role | Purpose |
 |---|---|---|---|
 | GET | `/admin/hotels/:hotelId/members` | O | Team list |
-| POST | `/admin/hotels/:hotelId/invitations` | O | Invite by email with role |
+| POST | `/admin/hotels/:hotelId/invitations` | O | Invite by email with role (returns invite link to share) |
+| DELETE | `/admin/hotels/:hotelId/invitations/:id` | O | Cancel a pending invite |
 | PATCH · DELETE | `/admin/hotels/:hotelId/members/:userId` | O | Change role · remove (can't remove last owner) |
 | GET | `/admin/hotels/:hotelId/audit-log` | O | Change history |
 

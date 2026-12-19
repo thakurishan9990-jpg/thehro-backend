@@ -7,7 +7,19 @@ import { hotelMembers, hotels, users } from '../src/db/schema.js';
 
 export const config = loadConfig();
 export const { db, sql } = createDb(config.DATABASE_URL);
-export const app = createApp({ db, config });
+/** In-memory fakes so tests never call Supabase or the frontend. */
+export const fakeStorage = {
+  removed: [] as string[],
+  async createUploadUrl(key: string) {
+    return { uploadUrl: `https://storage.test/upload/${key}?token=t`, method: 'PUT' as const };
+  },
+  publicUrl: (key: string) => `https://storage.test/public/${key}`,
+  async remove(keys: string[]) {
+    this.removed.push(...keys);
+  },
+};
+export const revalidated: string[] = [];
+export const app = createApp({ db, config, storage: fakeStorage, revalidator: { hotelChanged: (slug) => void revalidated.push(slug) } });
 
 export const PASSWORD = 'correct-horse-battery';
 
@@ -48,6 +60,7 @@ export function client() {
     post: (p: string, b?: unknown) => call('POST', p, b ?? {}),
     patch: (p: string, b?: unknown) => call('PATCH', p, b ?? {}),
     del: (p: string) => call('DELETE', p),
+    put: (p: string, b?: unknown) => call('PUT', p, b ?? {}),
     login: (email: string, password = PASSWORD) => call('POST', '/v1/auth/login', { email, password }),
   };
 }
