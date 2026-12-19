@@ -9,6 +9,9 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://thehro:thehro@localhost:5432/thehro_test',
       APP_SECRET: 'test-secret-test-secret-test-secret-123',
       FRONTEND_BASE_URL: 'http://localhost:3000',
+      PUBLIC_BASE_URL: 'http://api.test',
+      WHATSAPP_WEBHOOK_SECRET: 'test-webhook-secret',
+      CRON_SECRET: 'test-cron-secret-1234',
     },
   },
 });

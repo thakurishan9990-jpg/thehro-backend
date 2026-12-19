@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
+import { ConsoleProvider } from '../src/domain/whatsapp/provider.js';
 import { hashPassword } from '../src/auth/password.js';
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db/client.js';
@@ -19,7 +20,8 @@ export const fakeStorage = {
   },
 };
 export const revalidated: string[] = [];
-export const app = createApp({ db, config, storage: fakeStorage, revalidator: { hotelChanged: (slug) => void revalidated.push(slug) } });
+export const whatsapp = new ConsoleProvider(false);
+export const app = createApp({ db, config, storage: fakeStorage, revalidator: { hotelChanged: (slug) => void revalidated.push(slug) }, whatsapp });
 
 export const PASSWORD = 'correct-horse-battery';
 
@@ -62,5 +64,6 @@ export function client() {
     del: (p: string) => call('DELETE', p),
     put: (p: string, b?: unknown) => call('PUT', p, b ?? {}),
     login: (email: string, password = PASSWORD) => call('POST', '/v1/auth/login', { email, password }),
+    cookie: () => cookie,
   };
 }

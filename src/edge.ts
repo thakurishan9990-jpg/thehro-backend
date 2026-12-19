@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { createDb } from './db/client.js';
 import { createRevalidator } from './lib/revalidate.js';
 import { createStorage } from './lib/storage.js';
+import { createWhatsAppProvider } from './domain/whatsapp/provider.js';
 
 declare const Deno: { env: { toObject(): Record<string, string> }; serve(handler: (req: Request) => Response | Promise<Response>): void };
 
@@ -14,7 +15,7 @@ const env = Deno.env.toObject();
 const config = loadConfig({ NODE_ENV: 'production', ...env, DATABASE_URL: env.DATABASE_URL ?? env.SUPABASE_DB_URL });
 // One connection per short-lived instance; use the transaction pooler URL in production.
 const { db } = createDb(config.DATABASE_URL, { max: 1 });
-const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config) });
+const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config), whatsapp: createWhatsAppProvider(config.WHATSAPP_PROVIDER) });
 
 // Supabase routes requests to this function under /api.
 const root = new Hono().route('/api', app);

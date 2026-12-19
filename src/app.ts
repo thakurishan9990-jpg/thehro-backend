@@ -9,6 +9,7 @@ import type { Role, SessionUser } from './auth/session.js';
 import { ApiError } from './lib/errors.js';
 import type { Storage } from './lib/storage.js';
 import type { Revalidator } from './lib/revalidate.js';
+import type { WhatsAppProvider } from './domain/whatsapp/provider.js';
 import { loadSession } from './auth/session.js';
 import { authRoutes } from './routes/auth.js';
 import { teamRoutes } from './routes/admin/team.js';
@@ -16,8 +17,13 @@ import { hotelAdminRoutes } from './routes/admin/hotels.js';
 import { roomRoutes } from './routes/admin/rooms.js';
 import { mediaRoutes } from './routes/admin/media.js';
 import { publicHotelRoutes } from './routes/public/hotels.js';
+import { adminReviewRoutes, publicReviewRoutes } from './routes/reviews.js';
+import { qrCardRoutes } from './routes/admin/qr-cards.js';
+import { adminBookingRoutes, publicBookingRoutes, redirectRoutes } from './routes/bookings.js';
+import { offerRoutes } from './routes/admin/offers.js';
+import { adminOptOutRoutes, adminWhatsappRoutes, webhookRoutes } from './routes/whatsapp.js';
 
-export type AppDeps = { db: Db; config: Config; storage: Storage; revalidator: Revalidator };
+export type AppDeps = { db: Db; config: Config; storage: Storage; revalidator: Revalidator; whatsapp: WhatsAppProvider };
 export type AppEnv = {
   Variables: AppDeps & { user?: SessionUser; hotelRole?: Role };
 };
@@ -30,6 +36,7 @@ export function createApp(deps: AppDeps) {
     c.set('config', deps.config);
     c.set('storage', deps.storage);
     c.set('revalidator', deps.revalidator);
+    c.set('whatsapp', deps.whatsapp);
     await next();
   });
 
@@ -49,10 +56,20 @@ export function createApp(deps: AppDeps) {
   app.use('/v1/*', loadSession);
   app.route('/v1/auth', authRoutes());
   app.route('/v1/public', publicHotelRoutes());
+  app.route('/v1/public', publicReviewRoutes());
+  app.route('/v1/public', publicBookingRoutes());
+  app.route('/', redirectRoutes());
+  app.route('/webhooks', webhookRoutes());
+  app.route('/v1/admin', adminOptOutRoutes());
   app.route('/v1/admin', hotelAdminRoutes());
   app.route('/v1/admin/hotels/:hotelId', teamRoutes());
   app.route('/v1/admin/hotels/:hotelId', roomRoutes());
   app.route('/v1/admin/hotels/:hotelId', mediaRoutes());
+  app.route('/v1/admin/hotels/:hotelId', adminReviewRoutes());
+  app.route('/v1/admin/hotels/:hotelId', qrCardRoutes());
+  app.route('/v1/admin/hotels/:hotelId', adminBookingRoutes());
+  app.route('/v1/admin/hotels/:hotelId', offerRoutes());
+  app.route('/v1/admin/hotels/:hotelId', adminWhatsappRoutes());
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404));
 

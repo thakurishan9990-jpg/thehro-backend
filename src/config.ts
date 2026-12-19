@@ -17,9 +17,15 @@ const Env = z.object({
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   SUPABASE_STORAGE_BUCKET: z.string().default('hotel-media'),
-  WHATSAPP_PROVIDER: z.enum(['none', 'interakt', 'aisensy']).default('none'),
+  WHATSAPP_PROVIDER: z.enum(['none', 'console', 'interakt', 'aisensy']).default('none'),
   WHATSAPP_API_KEY: z.string().optional(),
+  // Shared secret the provider's webhook URL must carry (?secret=...)
   WHATSAPP_WEBHOOK_SECRET: z.string().optional(),
+  // Protects /internal/cron/* (called by Supabase pg_cron)
+  CRON_SECRET: z.string().min(16).optional(),
+  // Claude API for AI event extraction (optional; events can also be added by staff)
+  ANTHROPIC_API_KEY: z.string().optional(),
+  EVENTS_AI_MODEL: z.string().default('claude-haiku-5-5'),
 });
 
 export type Config = z.infer<typeof Env>;
