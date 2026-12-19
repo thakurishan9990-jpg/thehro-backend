@@ -111,10 +111,20 @@ Prices are integer **paise** (`350000` = ₹3,500). Photos: `url` is a ready-to-
 ## Admin — local events
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| GET | `/admin/hotels/:hotelId/events` | S | Upcoming events near hotel |
-| PATCH | `/admin/hotels/:hotelId/events/:eventId` | S | Feature / hide |
-| POST | `/admin/hotels/:hotelId/events/refresh` | O | Queue a fetch now |
+| GET | `/admin/hotels/:hotelId/events?days=30` | S | Upcoming events linked to the hotel (incl. hidden) |
+| POST | `/admin/hotels/:hotelId/events` | S | Add an event by hand |
+| PATCH | `/admin/hotels/:hotelId/events/:eventId` | S | Feature / hide any event; edit fields of hand-added events only |
+| DELETE | `/admin/hotels/:hotelId/events/:eventId` | S | Delete a hand-added event (fetched ones can only be hidden) |
+| POST | `/admin/hotels/:hotelId/events/refresh` | O | Read the hotel's event source pages now (202, runs in background) |
 | GET | `/admin/hotels/:hotelId/events/runs` | O | Fetch-job history & errors |
+
+Event sources are set on the hotel: `PATCH /admin/hotels/:hotelId { eventSourceUrls: [...], eventRadiusKm }` (owner).
+
+## Internal (Supabase pg_cron only; header `x-cron-secret: <CRON_SECRET>`)
+| Method | Path | Schedule | Purpose |
+|---|---|---|---|
+| POST | `/internal/cron/daily` | daily | Expire reward codes and stale booking requests, prune rate-limit rows, close crashed event runs |
+| POST | `/internal/cron/events` | hourly | Re-read event sources of a few hotels that are due (`EVENTS_REFRESH_HOURS`, `EVENTS_HOTELS_PER_RUN`) |
 
 ## Admin — team
 | Method | Path | Role | Purpose |
