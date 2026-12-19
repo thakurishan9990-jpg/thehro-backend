@@ -19,12 +19,12 @@ const DUMMY_HASH = await hashPassword('timing-equaliser-not-a-real-password');
 
 export function authRoutes() {
   const r = new Hono<AppEnv>();
-  const loginLimiter = new RateLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
-  const forgotLimiter = new RateLimiter({ max: 5, windowMs: 60 * 60 * 1000 });
+  const loginLimiter = new RateLimiter({ name: 'login', max: 10, windowMs: 15 * 60 * 1000 });
+  const forgotLimiter = new RateLimiter({ name: 'forgot', max: 5, windowMs: 60 * 60 * 1000 });
 
   r.post('/login', async (c) => {
     const body = z.object({ email: Email, password: z.string().max(200) }).parse(await c.req.json());
-    if (!loginLimiter.hit(`${clientIp(c)}|${body.email}`)) {
+    if (!(await loginLimiter.hit(c.get('db'), c.get('config').APP_SECRET, `${clientIp(c)}|${body.email}`))) {
       throw new ApiError(429, 'rate_limited', 'Too many attempts. Try again in a few minutes.');
     }
     const db = c.get('db');
@@ -65,7 +65,7 @@ export function authRoutes() {
   // Always answers 202 so the endpoint can't be used to discover which emails have accounts.
   r.post('/password/forgot', async (c) => {
     const { email } = z.object({ email: Email }).parse(await c.req.json());
-    if (!forgotLimiter.hit(`${clientIp(c)}|${email}`)) {
+    if (!(await forgotLimiter.hit(c.get('db'), c.get('config').APP_SECRET, `${clientIp(c)}|${email}`))) {
       throw new ApiError(429, 'rate_limited', 'Too many requests. Try again later.');
     }
     const db = c.get('db');

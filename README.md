@@ -3,6 +3,14 @@
 Backend API for Thehro (QR review cards → reviews → WhatsApp reward → direct bookings).
 The guest-facing frontend lives in a separate project.
 
+## Where it runs
+- **Production:** Supabase Edge Functions (Deno) — `src/edge.ts`, bundled by `npm run build:edge`.
+  URL: `https://<project-ref>.supabase.co/functions/v1/api/v1/...`
+  Deploy: `npm run build:edge && npx supabase functions deploy api --project-ref <ref>`
+  Set secrets with `npx supabase secrets set APP_SECRET=... FRONTEND_BASE_URL=... CORS_ORIGINS=...`
+  (Supabase provides `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` automatically.)
+- **Local:** Node (`npm run dev`), or the exact production bundle under Deno: `npm run edge:local` (port 8000, path prefix `/api`).
+
 ## Local setup
 ```bash
 cp .env.example .env          # fill in values; never commit .env

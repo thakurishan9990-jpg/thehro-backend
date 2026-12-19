@@ -2,9 +2,9 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema.js';
 
-export function createDb(url: string) {
+export function createDb(url: string, opts: { max?: number } = {}) {
   // prepare:false keeps us compatible with Supabase's transaction pooler (port 6543).
-  const sql = postgres(url, { prepare: false, max: 10, onnotice: () => {} });
+  const sql = postgres(url, { prepare: false, max: opts.max ?? 10, onnotice: () => {} });
   return { db: drizzle(sql, { schema }), sql };
 }
 

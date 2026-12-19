@@ -669,3 +669,11 @@ export const eventFetchRuns = pgTable('event_fetch_runs', {
   eventsNew: integer('events_new'),
   error: text('error'),
 });
+
+// ---------- infrastructure ----------
+/** Fixed-window rate limit counters. Keys are HMAC-hashed (no raw emails/IPs stored). */
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: ts('window_start').notNull().defaultNow(),
+  count: integer('count').notNull().default(0),
+});

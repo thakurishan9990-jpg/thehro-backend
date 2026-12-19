@@ -1,7 +1,7 @@
 # Thehro backend — API route list (v0.1, for review)
 
 Status: **APPROVED 2026-12-18** — being implemented route group by route group (see TASKS.md).
-Base: `https://api.<domain>/v1`. JSON in/out, validated with Zod. Errors: `{ error: { code, message, fields? } }`.
+Base: `https://<project-ref>.supabase.co/functions/v1/api/v1` (Supabase Edge Function `api`; a custom domain can be put in front later). JSON in/out, validated with Zod. Errors: `{ error: { code, message, fields? } }`.
 Lists are cursor-paginated (`?cursor=&limit=`).
 
 Roles: **P** = public (no login) · **S** = staff · **O** = owner · **A** = platform admin.

@@ -1,4 +1,5 @@
 import type { Config } from '../config.js';
+import { background } from './background.js';
 
 export interface Revalidator {
   /** Tell the Next.js site that a hotel's public page changed. Never throws. */
@@ -15,7 +16,7 @@ export class HttpRevalidator implements Revalidator {
   constructor(private url: string, private secret: string) {}
 
   hotelChanged(slug: string) {
-    void fetch(this.url, {
+    background(fetch(this.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-revalidate-secret': this.secret },
       body: JSON.stringify({ slugs: [slug] }),
@@ -24,7 +25,7 @@ export class HttpRevalidator implements Revalidator {
       .then((res) => {
         if (!res.ok) console.warn(`[revalidate] ${slug}: HTTP ${res.status}`);
       })
-      .catch((err) => console.warn(`[revalidate] ${slug}: ${err}`));
+      .catch((err) => console.warn(`[revalidate] ${slug}: ${err}`)));
   }
 }
 

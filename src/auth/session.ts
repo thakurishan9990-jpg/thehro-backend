@@ -27,7 +27,7 @@ function cookieOptions(config: Config) {
   return {
     httpOnly: true,
     path: '/',
-    // The API (Railway) and the site (Vercel) are on different sites in production,
+    // The API (Supabase) and the site (Vercel) are on different sites in production,
     // so the cookie must be SameSite=None; Secure. Locally Lax over http is fine.
     secure: prod,
     sameSite: prod ? ('None' as const) : ('Lax' as const),

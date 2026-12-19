@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config for deploying the API function.
+# Deploy: npm run build:edge && npx supabase functions deploy api --project-ref <ref>
+[functions.api]
+# Our API does its own auth (session cookies); guests and webhooks don't send a Supabase JWT.
+verify_jwt = false
+entrypoint = "./functions/api/index.js"
