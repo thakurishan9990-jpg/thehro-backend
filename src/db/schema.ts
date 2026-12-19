@@ -131,6 +131,9 @@ export const hotels = pgTable(
       .notNull()
       .default([]),
     mapUrl: text('map_url'),
+    // Pages listing local events (tourism board, venue calendars) that the events job reads.
+    eventSourceUrls: text('event_source_urls').array().notNull().default(sql`'{}'::text[]`),
+    eventRadiusKm: integer('event_radius_km').notNull().default(30),
     seoTitle: text('seo_title'),
     seoDescription: text('seo_description'),
     createdAt: createdAt(),
@@ -636,6 +639,8 @@ export const events = pgTable(
     sourceEventId: text('source_event_id'),
     extractionConfidence: numeric('extraction_confidence', { precision: 3, scale: 2 }),
     dedupeHash: text('dedupe_hash').notNull().unique(),
+    // Set for events a hotel's staff typed in by hand; only that hotel may edit them.
+    createdByHotelId: uuid('created_by_hotel_id').references(() => hotels.id, { onDelete: 'cascade' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

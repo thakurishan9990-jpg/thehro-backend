@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { assertPublicUrl } from '../../domain/events/source.js';
 import type { AppEnv } from '../../app.js';
 import { requireAuth, requireHotelRole } from '../../auth/session.js';
 import type { DbOrTx } from '../../db/client.js';
@@ -49,6 +50,25 @@ export const HotelFields = z.object({
   mapUrl: z.string().url().nullable().optional(),
   seoTitle: optText(120),
   seoDescription: optText(300),
+  // Public pages listing local events; read by the AI events job.
+  eventSourceUrls: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(1000)
+        .refine((u) => {
+          try {
+            assertPublicUrl(u);
+            return true;
+          } catch {
+            return false;
+          }
+        }, 'Must be a public http(s) page address'),
+    )
+    .max(10)
+    .optional(),
+  eventRadiusKm: z.number().int().min(1).max(300).optional(),
 });
 
 const CreateHotel = HotelFields.extend({ slug: Slug, ownerUserId: z.string().uuid().optional() });

@@ -23,8 +23,20 @@ import { adminBookingRoutes, publicBookingRoutes, redirectRoutes } from './route
 import { offerRoutes } from './routes/admin/offers.js';
 import { adminOptOutRoutes, adminWhatsappRoutes, webhookRoutes } from './routes/whatsapp.js';
 import { dashboardRoutes } from './routes/admin/dashboard.js';
+import { adminEventRoutes, publicEventRoutes } from './routes/events.js';
+import { cronRoutes } from './routes/cron.js';
+import type { EventExtractor } from './domain/events/extractor.js';
+import type { PageFetcher } from './domain/events/source.js';
 
-export type AppDeps = { db: Db; config: Config; storage: Storage; revalidator: Revalidator; whatsapp: WhatsAppProvider };
+export type AppDeps = {
+  db: Db;
+  config: Config;
+  storage: Storage;
+  revalidator: Revalidator;
+  whatsapp: WhatsAppProvider;
+  extractor: EventExtractor;
+  fetchPage: PageFetcher;
+};
 export type AppEnv = {
   Variables: AppDeps & { user?: SessionUser; hotelRole?: Role };
 };
@@ -38,6 +50,8 @@ export function createApp(deps: AppDeps) {
     c.set('storage', deps.storage);
     c.set('revalidator', deps.revalidator);
     c.set('whatsapp', deps.whatsapp);
+    c.set('extractor', deps.extractor);
+    c.set('fetchPage', deps.fetchPage);
     await next();
   });
 
@@ -59,6 +73,8 @@ export function createApp(deps: AppDeps) {
   app.route('/v1/public', publicHotelRoutes());
   app.route('/v1/public', publicReviewRoutes());
   app.route('/v1/public', publicBookingRoutes());
+  app.route('/v1/public', publicEventRoutes());
+  app.route('/v1/internal/cron', cronRoutes());
   app.route('/', redirectRoutes());
   app.route('/webhooks', webhookRoutes());
   app.route('/v1/admin', adminOptOutRoutes());
@@ -72,6 +88,7 @@ export function createApp(deps: AppDeps) {
   app.route('/v1/admin/hotels/:hotelId', adminBookingRoutes());
   app.route('/v1/admin/hotels/:hotelId', offerRoutes());
   app.route('/v1/admin/hotels/:hotelId', adminWhatsappRoutes());
+  app.route('/v1/admin/hotels/:hotelId', adminEventRoutes());
 
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Route not found' } }, 404));
 

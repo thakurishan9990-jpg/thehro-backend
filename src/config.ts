@@ -25,7 +25,12 @@ const Env = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   // Claude API for AI event extraction (optional; events can also be added by staff)
   ANTHROPIC_API_KEY: z.string().optional(),
-  EVENTS_AI_MODEL: z.string().default('claude-haiku-5-5'),
+  // Model that reads event pages. claude-haiku-5-5 is far cheaper if extraction quality holds up.
+  EVENTS_AI_MODEL: z.string().default('claude-opus-5-5'),
+  // A hotel's event sources are re-read once this many hours have passed since the last run.
+  EVENTS_REFRESH_HOURS: z.coerce.number().int().min(1).default(72),
+  // Hotels refreshed per cron call (keeps each call inside the edge function time limit).
+  EVENTS_HOTELS_PER_RUN: z.coerce.number().int().min(1).max(50).default(5),
 });
 
 export type Config = z.infer<typeof Env>;

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { ConsoleProvider } from '../src/domain/whatsapp/provider.js';
+import type { EventExtractor, ExtractedEvent, ExtractInput } from '../src/domain/events/extractor.js';
+import { htmlToText, SourceError, type PageFetcher } from '../src/domain/events/source.js';
 import { hashPassword } from '../src/auth/password.js';
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db/client.js';
@@ -21,7 +23,33 @@ export const fakeStorage = {
 };
 export const revalidated: string[] = [];
 export const whatsapp = new ConsoleProvider(false);
-export const app = createApp({ db, config, storage: fakeStorage, revalidator: { hotelChanged: (slug) => void revalidated.push(slug) }, whatsapp });
+/** Fake AI extractor: returns whatever a test puts in `next`, records what it was asked. */
+class FakeExtractor implements EventExtractor {
+  configured = true;
+  next: ExtractedEvent[] = [];
+  calls: ExtractInput[] = [];
+  async extract(input: ExtractInput) {
+    this.calls.push(input);
+    return { events: this.next, model: 'fake' };
+  }
+}
+export const fakeExtractor = new FakeExtractor();
+/** Fake web: pages keyed by URL. */
+export const fakePages = new Map<string, string>();
+export const fakeFetchPage: PageFetcher = async (url) => {
+  const html = fakePages.get(url);
+  if (html === undefined) throw new SourceError('Source answered HTTP 404');
+  return htmlToText(html, url);
+};
+export const app = createApp({
+  db,
+  config,
+  storage: fakeStorage,
+  revalidator: { hotelChanged: (slug) => void revalidated.push(slug) },
+  whatsapp,
+  extractor: fakeExtractor,
+  fetchPage: fakeFetchPage,
+});
 
 export const PASSWORD = 'correct-horse-battery';
 
