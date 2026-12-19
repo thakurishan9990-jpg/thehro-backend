@@ -17,8 +17,19 @@ const Env = z.object({
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   SUPABASE_STORAGE_BUCKET: z.string().default('hotel-media'),
-  WHATSAPP_PROVIDER: z.enum(['none', 'console', 'interakt', 'aisensy']).default('none'),
+  WHATSAPP_PROVIDER: z.enum(['none', 'console', 'meta']).default('none'),
+  // meta: the Cloud API access token from the Meta developer app
   WHATSAPP_API_KEY: z.string().optional(),
+  // meta: "Phone number ID" shown next to the sending number in the Meta app's WhatsApp > API setup
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_GRAPH_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v23.0'),
+  // meta: App secret, used to check the X-Hub-Signature-256 header on webhooks (recommended)
+  WHATSAPP_APP_SECRET: z.string().optional(),
+  // The sending number in E.164 (+1555...). Used for the free "get my code on WhatsApp" link.
+  WHATSAPP_BUSINESS_NUMBER: z.string().regex(/^\+[1-9]\d{7,14}$/).optional(),
+  // click_to_chat: guest messages first and the code comes back as a free reply (no template, no charge).
+  // template: code is pushed with an approved template (charged per message by Meta).
+  WHATSAPP_REWARD_MODE: z.enum(['click_to_chat', 'template']).default('click_to_chat'),
   // Shared secret the provider's webhook URL must carry (?secret=...)
   WHATSAPP_WEBHOOK_SECRET: z.string().optional(),
   // Protects /internal/cron/* (called by Supabase pg_cron)

@@ -5,10 +5,10 @@ import type { AppEnv } from '../app.js';
 import { clientIp, requireHotelRole } from '../auth/session.js';
 import { hotels, qrCards, reviews, stays, visits, whatsappConsents } from '../db/schema.js';
 import { upsertGuest } from '../domain/guests.js';
-import { rewardVerifiedReview } from '../domain/review-reward.js';
+import { claimLink, rewardVerifiedReview } from '../domain/review-reward.js';
 import { audit } from '../lib/audit.js';
 import { background } from '../lib/background.js';
-import { normaliseCode } from '../lib/codes.js';
+import { normaliseCode, randomCode } from '../lib/codes.js';
 import { hashToken } from '../lib/crypto.js';
 import { ApiError, notFound } from '../lib/errors.js';
 import { decodeCursor, page, PageQuery } from '../lib/paging.js';
@@ -165,6 +165,7 @@ export function publicReviewRoutes() {
           body: body.body ?? null,
           stayMonth: body.stayMonth ? `${body.stayMonth}-01` : null,
           whatsappOptIn: body.whatsappOptIn,
+          whatsappClaimCode: randomCode(8),
           verificationStatus: verification.status,
           verificationMethod: verification.method,
           source,
@@ -186,6 +187,8 @@ export function publicReviewRoutes() {
         id: review.id,
         verified: review.verificationStatus === 'verified',
         rewardOnWhatsapp: review.verificationStatus === 'verified' && review.whatsappOptIn,
+        // Show as a "Get my code on WhatsApp" button: opens WhatsApp with the claim message ready to send.
+        whatsappClaim: claimLink(config, review.whatsappClaimCode),
         message:
           review.verificationStatus === 'verified'
             ? 'Thank you! Your review will appear after a quick check.'

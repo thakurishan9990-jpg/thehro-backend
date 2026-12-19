@@ -512,6 +512,9 @@ export const reviews = pgTable(
     body: text('body'),
     stayMonth: date('stay_month'),
     whatsappOptIn: boolean('whatsapp_opt_in').notNull().default(false),
+    // Guest sends "REWARD <code>" to our WhatsApp number to get the reward as a free reply.
+    whatsappClaimCode: text('whatsapp_claim_code').unique(),
+    whatsappClaimedAt: ts('whatsapp_claimed_at'),
     verificationStatus: verifStatus('verification_status').notNull().default('unverified'),
     verificationMethod: text('verification_method'),
     moderationStatus: modStatus('moderation_status').notNull().default('pending'),

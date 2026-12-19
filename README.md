@@ -22,6 +22,21 @@ The guest-facing frontend lives in a separate project.
       timeout_milliseconds := 150000) $$);
   ```
   (21:17 UTC = 02:47 IST.)
+- **WhatsApp (Meta Cloud API, free test setup):**
+  1. developers.facebook.com → create an app (type Business) → add the WhatsApp product. Meta gives a free test number.
+  2. WhatsApp → API setup: add up to 5 phone numbers that may receive messages (your team's phones for the demo).
+  3. Set function secrets yourself:
+     - `WHATSAPP_PROVIDER=meta`
+     - `WHATSAPP_API_KEY` (access token; the temporary one expires in 24h, a System User token doesn't)
+     - `WHATSAPP_PHONE_NUMBER_ID`
+     - `WHATSAPP_BUSINESS_NUMBER` (the test number, `+1555…`)
+     - `WHATSAPP_WEBHOOK_SECRET` (any long random string)
+     - `WHATSAPP_APP_SECRET` (App settings → Basic)
+  4. WhatsApp → Configuration → Webhook:
+     - Callback URL: `https://<project-ref>.supabase.co/functions/v1/api/webhooks/whatsapp?secret=<WHATSAPP_WEBHOOK_SECRET>`
+     - Verify token: the same secret
+     - Subscribe to the `messages` field.
+  5. Rewards use the free click-to-chat flow by default (`WHATSAPP_REWARD_MODE=click_to_chat`): the guest taps "Get my code on WhatsApp", sends `REWARD <code>`, and gets a free reply. `template` mode pushes the code with an approved template instead (Meta charges per message).
 - **Local:** Node (`npm run dev`), or the exact production bundle under Deno: `npm run edge:local` (port 8000, path prefix `/api`).
 
 ## Local setup

@@ -17,7 +17,7 @@ const env = Deno.env.toObject();
 const config = loadConfig({ NODE_ENV: 'production', ...env, DATABASE_URL: env.DATABASE_URL ?? env.SUPABASE_DB_URL });
 // One connection per short-lived instance; use the transaction pooler URL in production.
 const { db } = createDb(config.DATABASE_URL, { max: 1 });
-const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config), whatsapp: createWhatsAppProvider(config.WHATSAPP_PROVIDER),
+const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config), whatsapp: createWhatsAppProvider(config),
   extractor: createEventExtractor(config),
   fetchPage,
 });

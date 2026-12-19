@@ -12,6 +12,7 @@ export default defineConfig({
       PUBLIC_BASE_URL: 'http://api.test',
       WHATSAPP_WEBHOOK_SECRET: 'test-webhook-secret',
       CRON_SECRET: 'test-cron-secret-1234',
+      WHATSAPP_REWARD_MODE: 'template',
     },
   },
 });

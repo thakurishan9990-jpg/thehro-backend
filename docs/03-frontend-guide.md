@@ -86,9 +86,16 @@ POST /v1/public/hotels/deodar-view/reviews
 - **Without a card.** Guests without a card can send `bookingRef` instead of `cardCode`. A match against an imported stay verifies the review; otherwise staff verify it later.
 - **Response (201):**
   ```json
-  { "id": "…", "verified": true, "rewardOnWhatsapp": true, "message": "Thank you! …" }
+  { "id": "…", "verified": true, "rewardOnWhatsapp": false, "message": "Thank you! …",
+    "whatsappClaim": { "url": "https://wa.me/15551234567?text=REWARD%20K7P2Q9XM", "text": "REWARD K7P2Q9XM" } }
   ```
   Show `message`. The reward code arrives on WhatsApp; you never receive it here.
+- **"Get my code on WhatsApp" button.** When `whatsappClaim` is not null, show a big button that opens `whatsappClaim.url`.
+  - It opens WhatsApp with `REWARD <code>` already typed. The guest only presses send.
+  - The server replies on WhatsApp with the reward. Because the guest wrote first, this reply is free.
+  - If the review is not verified yet, the guest gets a "we're checking" reply, and the code follows once staff verify it.
+  - The guest doesn't need to fill in phone or opt-in on the form for this; sending the message is the opt-in.
+  - `whatsappClaim` is null when the server is in paid template mode or has no WhatsApp number set up.
 - **Errors:**
   - `409 card_used`
   - `422 card_invalid`

@@ -41,15 +41,16 @@ export const fakeFetchPage: PageFetcher = async (url) => {
   if (html === undefined) throw new SourceError('Source answered HTTP 404');
   return htmlToText(html, url);
 };
-export const app = createApp({
+export const deps = {
   db,
   config,
   storage: fakeStorage,
-  revalidator: { hotelChanged: (slug) => void revalidated.push(slug) },
+  revalidator: { hotelChanged: (slug: string) => void revalidated.push(slug) },
   whatsapp,
   extractor: fakeExtractor,
   fetchPage: fakeFetchPage,
-});
+};
+export const app = createApp(deps);
 
 export const PASSWORD = 'correct-horse-battery';
 
@@ -72,10 +73,10 @@ export async function addMember(hotelId: string, userId: string, role: 'owner' |
 }
 
 /** Tiny client that keeps the session cookie between calls. */
-export function client() {
+export function client(target: { request: typeof app.request } = app) {
   let cookie = '';
   const call = async (method: string, path: string, body?: unknown) => {
-    const res = await app.request(path, {
+    const res = await target.request(path, {
       method,
       headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),

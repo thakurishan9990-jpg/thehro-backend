@@ -10,7 +10,7 @@ import { fetchPage } from './domain/events/source.js';
 
 const config = loadConfig();
 const { db } = createDb(config.DATABASE_URL);
-const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config), whatsapp: createWhatsAppProvider(config.WHATSAPP_PROVIDER),
+const app = createApp({ db, config, storage: createStorage(config), revalidator: createRevalidator(config), whatsapp: createWhatsAppProvider(config),
   extractor: createEventExtractor(config),
   fetchPage,
 });

@@ -1,11 +1,11 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../app.js';
 import { requireAuth, requireHotelRole } from '../auth/session.js';
 import { hotels, users, whatsappMessageEvents, whatsappMessages, whatsappOptOuts, whatsappTemplates } from '../db/schema.js';
-import { rewardVerifiedReview } from '../domain/review-reward.js';
+import { claimRewardByWhatsapp, parseClaim, rewardVerifiedReview } from '../domain/review-reward.js';
 import { applyWebhook, renderTemplate, resolveTemplate, sendTemplateMessage } from '../domain/whatsapp/send.js';
 import { audit } from '../lib/audit.js';
 import { ApiError, forbidden, notFound } from '../lib/errors.js';
@@ -195,17 +195,54 @@ export function adminOptOutRoutes() {
   return r;
 }
 
-/** Mounted at /webhooks. URL given to the provider: <PUBLIC_BASE_URL>/webhooks/whatsapp?secret=<WHATSAPP_WEBHOOK_SECRET> */
+const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/**
+ * Mounted at /webhooks. Callback URL for the provider: <PUBLIC_BASE_URL>/webhooks/whatsapp?secret=<WHATSAPP_WEBHOOK_SECRET>
+ * Meta: use WHATSAPP_WEBHOOK_SECRET as the "Verify token" too. If WHATSAPP_APP_SECRET is set, the
+ * X-Hub-Signature-256 header is also checked.
+ */
 export function webhookRoutes() {
   const r = new Hono<AppEnv>();
-  r.post('/whatsapp', async (c) => {
+
+  // Meta's subscription handshake: echo hub.challenge when the verify token matches.
+  r.get('/whatsapp', (c) => {
     const expected = c.get('config').WHATSAPP_WEBHOOK_SECRET;
-    const given = c.req.query('secret') ?? c.req.header('x-webhook-secret') ?? '';
-    if (!expected || given.length !== expected.length || !timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
-      throw new ApiError(401, 'unauthorized', 'Bad webhook secret');
+    const token = c.req.query('hub.verify_token') ?? '';
+    if (c.req.query('hub.mode') !== 'subscribe' || !expected || !safeEqual(token, expected)) {
+      throw new ApiError(403, 'forbidden', 'Bad verify token');
     }
-    const body = await c.req.json().catch(() => null);
-    await applyWebhook(c.get('db'), c.get('whatsapp').parseWebhook(body));
+    return c.text(c.req.query('hub.challenge') ?? '');
+  });
+
+  r.post('/whatsapp', async (c) => {
+    const config = c.get('config');
+    const expected = config.WHATSAPP_WEBHOOK_SECRET;
+    const given = c.req.query('secret') ?? c.req.header('x-webhook-secret') ?? '';
+    if (!expected || !safeEqual(given, expected)) throw new ApiError(401, 'unauthorized', 'Bad webhook secret');
+    const raw = await c.req.text();
+    if (config.WHATSAPP_APP_SECRET) {
+      const sig = c.req.header('x-hub-signature-256') ?? '';
+      const want = `sha256=${createHmac('sha256', config.WHATSAPP_APP_SECRET).update(raw).digest('hex')}`;
+      if (!safeEqual(sig, want)) throw new ApiError(401, 'unauthorized', 'Bad webhook signature');
+    }
+    let body: unknown = null;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      /* ignore malformed bodies */
+    }
+    const db = c.get('db');
+    const result = c.get('whatsapp').parseWebhook(body);
+    await applyWebhook(db, result);
+    // "REWARD <code>" from a guest: reply with their reward (free, inside the window they opened).
+    for (const inb of result.inbound) {
+      const claim = parseClaim(inb.text);
+      if (!claim) continue;
+      const phone = inb.from.startsWith('+') ? inb.from : `+${inb.from}`;
+      await claimRewardByWhatsapp({ db, config, whatsapp: c.get('whatsapp') }, phone, claim);
+    }
+    // Meta expects a fast 200 for every delivery, or it retries.
     return c.json({ ok: true });
   });
   return r;

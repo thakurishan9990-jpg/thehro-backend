@@ -28,13 +28,14 @@ _Last updated: 2026-12-19_
 - [x] **Step 9 — Dashboard**: home-screen summary (direct vs OTA share, requests, reviews, codes, WhatsApp delivery, traffic, QR scans), funnel by source, time series, roll-up across owned hotels; all in the hotel's time zone
 - [x] **Step 10 — Local events**: owner sets event source pages; job fetches each page (internal addresses refused, 3 MB cap), Claude reads it into structured events (only links really on the page are kept, past/unsure events dropped), dedupe across hotels, run history; staff add / edit / delete their own events, feature or hide any; public events list; cron endpoints (`/internal/cron/daily`, `/internal/cron/events`) protected by `CRON_SECRET` (migration `0002`)
 - [x] **Step 11 — Frontend guide**: `docs/03-frontend-guide.md` (flows, payloads, revalidation contract)
-- [x] 41 tests passing; edge bundle smoke-tested under Deno again after step 10
+- [x] **WhatsApp via Meta Cloud API** (hackathon setup, no reseller): Meta adapter (templates + free text, webhook handshake, signature check), free click-to-chat reward flow (guest sends `REWARD <code>`, gets the code as a free reply; works for unverified reviews once staff verify), migration `0003`
+- [x] 47 tests passing; edge bundle smoke-tested under Deno
 
 ## In progress
 - Nothing right now — steps 5–11 are merged into `main`.
 
 ## Waiting on you
-- [ ] **WhatsApp**: pick Interakt or AiSensy, finish Meta business verification, get the 2 templates approved, then put the API key into Supabase function secrets yourself (I won't handle the key). I write the real adapter once you've picked (share their API docs link).
+- [ ] **WhatsApp (Meta test number)**: create the Meta developer app, add your demo phones to the allowed list, and set the WhatsApp secrets in Supabase yourself (steps in README; I won't handle the token). Not tested against real Meta yet; this container can't reach graph.facebook.com.
 - [ ] **Claude API key for local events** (optional): create one at console.anthropic.com and set `ANTHROPIC_API_KEY` as a Supabase secret yourself. Costs money per page read — default model is `claude-opus-5-5`; setting `EVENTS_AI_MODEL=claude-haiku-5-5` is far cheaper. Without a key, staff add events by hand.
 - [ ] Create the Supabase project when we're ready to deploy (free plan; not blocking local work). Actual Supabase deploy not yet tested.
 - [ ] Frontend team: implement the revalidation endpoint and the flows in `docs/03-frontend-guide.md`.
@@ -43,5 +44,5 @@ _Last updated: 2026-12-19_
 
 ## Up next
 12. Deploy: Supabase (DB, storage, API function, pg_cron schedule from README) + frontend on Vercel
-13. Real WhatsApp adapter (Interakt or AiSensy) once picked
+13. After the hackathon, for real hotels: Meta business verification + own number; paid template mode for promotions
 14. Email sending for invites / password reset
